@@ -1,0 +1,86 @@
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import app as jarvis_app
+
+
+class TestCommandMatching(unittest.TestCase):
+    def test_exact_match(self):
+        self.assertEqual(jarvis_app.find_best_match("cpu usage", jarvis_app.COMMAND_ALIASES), "cpu")
+
+    def test_substring_with_filler_words(self):
+        matched = jarvis_app.find_best_match("hey jarvis please open chrome right now", jarvis_app.COMMAND_ALIASES)
+        self.assertEqual(matched, "chrome")
+
+    def test_fuzzy_typo_match(self):
+        matched = jarvis_app.find_best_match("systm info", jarvis_app.COMMAND_ALIASES)
+        self.assertEqual(matched, "systeminfo")
+
+    def test_empty_and_unknown_input(self):
+        self.assertIsNone(jarvis_app.find_best_match("", jarvis_app.COMMAND_ALIASES))
+        self.assertIsNone(jarvis_app.find_best_match("quantum flux capacitor", jarvis_app.COMMAND_ALIASES))
+
+
+class TestFlaskEndpoints(unittest.TestCase):
+    def setUp(self):
+        self.client = jarvis_app.app.test_client()
+
+    def test_index_route(self):
+        res = self.client.get("/")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn(b"Jarvis AI", res.data)
+
+    def test_empty_command_returns_400(self):
+        res = self.client.post("/api/command", json={})
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("Please enter a command", res.get_json()["response"])
+
+    def test_malformed_json_returns_400(self):
+        res = self.client.post("/api/command", data="not-json", content_type="application/json")
+        self.assertEqual(res.status_code, 400)
+
+    def test_time_command(self):
+        res = self.client.post("/api/command", json={"command": "what time is it"})
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("The current time is", res.get_json()["response"])
+
+    @patch("app.psutil.cpu_percent", return_value=25.0)
+    def test_cpu_command_mocked(self, mock_cpu):
+        res = self.client.post("/api/command", json={"command": "cpu usage"})
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("25.0%", res.get_json()["response"])
+        mock_cpu.assert_called_once_with(interval=1)
+
+    @patch("app.psutil.virtual_memory")
+    def test_memory_command_mocked(self, mock_mem):
+        mock_mem.return_value = SimpleNamespace(
+            percent=50.0,
+            used=8 * 1024**3,
+            total=16 * 1024**3,
+        )
+        res = self.client.post("/api/command", json={"command": "ram usage"})
+        self.assertEqual(res.status_code, 200)
+        body = res.get_json()["response"]
+        self.assertIn("50.0%", body)
+        self.assertIn("8GB / Total: 16GB", body)
+
+    @patch("app.webbrowser.open")
+    def test_open_youtube_mocked(self, mock_open):
+        res = self.client.post("/api/command", json={"command": "open youtube"})
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("Opening YouTube", res.get_json()["response"])
+        mock_open.assert_called_once_with("https://www.youtube.com")
+
+    def test_help_and_unknown_commands(self):
+        help_res = self.client.post("/api/command", json={"command": "help"})
+        self.assertEqual(help_res.status_code, 200)
+        self.assertIn("SYSTEM INFO:", help_res.get_json()["response"])
+
+        unknown_res = self.client.post("/api/command", json={"command": "xyzzy plugh"})
+        self.assertEqual(unknown_res.status_code, 200)
+        self.assertIn("didn't quite understand", unknown_res.get_json()["response"])
+
+
+if __name__ == "__main__":
+    unittest.main()
