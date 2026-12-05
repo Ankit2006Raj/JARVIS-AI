@@ -400,3 +400,88 @@ Every canonical key in `COMMAND_ALIASES` (`app.py:17-96`) and its handler (`app.
 
 ---
 
+## 7. Frontend Deep Dive (`static/`)
+
+### 7.1 HTML Structure & UI Components (`static/index.html`)
+
+The UI uses a two-column flex container (`.container`):
+
+1. **Left Sidebar (`<aside class="sidebar">`, 350px wide on desktop):**
+   - **Header (`.sidebar-header`):**
+     - Brand logo (`🤖 Jarvis AI`) with gradient text
+     - Live status pill (`Ready` with pulsing green `.status-dot`)
+     - Model badge (`Current Model: Gemini FREE`)
+   - **AI Model Selector (`.settings-section`):**
+     - `<select id="aiModelSelect">` with 3 options (`gemini`, `gpt`, `claude`). *UI-only in current version.*
+   - **Quick Actions (`.settings-section`):**
+     - Scrollable container `#quickActionsList` (max-height `400px`) dynamically populated by `initializeQuickActions()` in `script.js`.
+   - **Voice Settings (`.settings-section.collapsible`):**
+     - Collapsible via `onclick="toggleSection(this)"`
+     - `#voiceSelect` (`male` / `female`)
+     - `#speechRate` range slider (`0.5` to `2.0`, step `0.1`, default `1.2`, label `#rateValue`)
+     - `#volume` range slider (`0` to `100`, step `10`, default `70`, label `#volumeValue`)
+     - `#wakeWord` checkbox (default `checked` — *UI-only in current version*)
+     - `#voiceResponse` checkbox (default `checked` — controls TTS playback)
+   - **To-Do / Notes (`.settings-section.collapsible`):**
+     - Text input `#noteInput`, Add button `#addNoteBtn` (`➕`), Voice Note button `#voiceNoteBtn` (`🎙️`)
+     - Rendered list `#notesList`
+     - `#saveNotesBtn` (`💾 Save Notes`) & `#clearNotesBtn` (`❌ Clear All`)
+
+2. **Main Chat Area (`<main class="main-content">`):**
+   - Scrollable `#chatContainer` pre-seeded with a Jarvis 2.0 welcome message
+   - Bottom `.input-area` containing:
+     - `#userInput` text field (supports `Enter` key)
+     - `#voiceInputBtn` (`🎤`), `#clearChatBtn` (`🗑️`), `#sendBtn` (`📤`)
+
+---
+
+### 7.2 Client Logic, Voice I/O & Notes (`static/script.js`)
+
+Key functions and state in `static/script.js`:
+
+- **Global State:**
+  - `SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition`
+  - `recognition` configured with `continuous = false`, `interimResults = false`, `lang = "en-US"`
+  - `let isListening = false`
+  - `let notes = JSON.parse(localStorage.getItem("jarvisNotes")) || []`
+- **Lifecycle (`DOMContentLoaded`):**
+  1. `initializeQuickActions()` — generates 56 `<button class="quick-action-btn">` elements.
+  2. `loadNotes()` -> `renderNotes()` — renders saved notes from `localStorage`.
+  3. `setupEventListeners()` — wires click, keypress, slider `input`, and `recognition` callbacks.
+  4. `addJarvisMessage("System initialized. Ready to assist!")`.
+- **`sendMessage()` (`async`):**
+  1. Reads & trims `userInput.value`. Returns early if empty.
+  2. Appends user bubble (`addUserMessage`), clears input.
+  3. Sends `fetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ command: message }) })`.
+  4. Parses JSON (`data.response`), appends Jarvis bubble (`addJarvisMessage`).
+  5. If `voiceResponseCheckbox.checked`, calls `speakResponse(data.response)`.
+- **`speakResponse(text)`:**
+  - Instantiates `new SpeechSynthesisUtterance(text)`.
+  - Applies `rate = parseFloat(speechRateSlider.value)` and `volume = volumeSlider.value / 100`.
+  - Picks a voice via `speechSynthesis.getVoices().find(v => v.name.includes("Female" | "Male"))`.
+  - Calls `speechSynthesis.speak(utterance)`.
+- **Security Utility (`escapeHtml(text)`):**
+  - Uses `div.textContent = text; return div.innerHTML;` before interpolating user or backend text into `innerHTML` for chat bubbles and note items, preventing DOM XSS.
+
+---
+
+### 7.3 Quick Actions Catalog (All 56 Buttons)
+
+`QUICK_ACTIONS` in `static/script.js:4-84` defines **56** quick action buttons across 12 groups:
+1. **System Commands (5):** Current Time, System Info, CPU Usage, Memory Usage, Battery Status
+2. **Web Browsers & Search (4):** Open Browser, Google Search, YouTube, Wikipedia
+3. **Microsoft Office (3):** MS Word, MS Excel, PowerPoint
+4. **Social Media & Communication (8):** Instagram, Facebook, Twitter/X, Gmail, WhatsApp, Telegram, Discord, Slack
+5. **Entertainment & Media (4):** Spotify, Netflix, VLC Player, Play Music
+6. **Development & Tools (3):** VS Code, GitHub, Command Prompt
+7. **Graphics & Design (2):** Paint, Photoshop
+8. **System Tools (9):** Calculator, Notepad, File Explorer, Settings, Task Manager, Control Panel, Device Manager, Registry Editor, Performance Monitor
+9. **System Status (4):** Disk Usage, WiFi Status, IP Address, Network Status
+10. **System Control (4):** Lock Screen, Sleep Mode, Shutdown, Restart
+11. **Audio & Visual (5):** Volume Up, Volume Down, Mute, Brightness Up, Brightness Down
+12. **Utilities (5):** Take Screenshot, Check Updates, Disk Cleanup, Defragment Disk, Weather Info
+
+*(Note: `help` and `date` exist in `COMMAND_ALIASES` on the backend, while `Network Status` sends `"network status"`, which maps to `wifi` in `COMMAND_ALIASES`.)*
+
+---
+
