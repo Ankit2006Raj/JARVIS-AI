@@ -103,6 +103,14 @@ const voiceSelect = document.getElementById("voiceSelect")
 const wakeWordCheckbox = document.getElementById("wakeWord")
 const voiceResponseCheckbox = document.getElementById("voiceResponse")
 const quickActionsList = document.getElementById("quickActionsList")
+const aiModelSelect = document.getElementById("aiModelSelect")
+const modelBadge = document.querySelector(".model-badge")
+
+const MODEL_BADGE_LABELS = {
+  gemini: "Gemini FREE",
+  gpt: "GPT-4 FREE",
+  claude: "Claude FREE",
+}
 
 // Speech Recognition Setup
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
@@ -146,6 +154,12 @@ function setupEventListeners() {
     volumeValue.textContent = e.target.value + "%"
   })
 
+  if (aiModelSelect && modelBadge) {
+    aiModelSelect.addEventListener("change", (e) => {
+      modelBadge.textContent = MODEL_BADGE_LABELS[e.target.value] || "Gemini FREE"
+    })
+  }
+
   if (recognition) {
     recognition.onstart = () => {
       isListening = true
@@ -169,6 +183,7 @@ function setupEventListeners() {
         const cleanNote = transcript.trim()
         if (cleanNote) {
           notes.push({ id: Date.now(), text: cleanNote })
+          localStorage.setItem("jarvisNotes", JSON.stringify(notes))
           renderNotes()
         }
       } else {
@@ -269,13 +284,18 @@ function toggleVoiceInput() {
 
 // Text to Speech
 function speakResponse(text) {
+  if (!("speechSynthesis" in window)) return
+
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.rate = Number.parseFloat(speechRateSlider.value)
   utterance.volume = volumeSlider.value / 100
-  utterance.voice =
-    voiceSelect.value === "female"
-      ? speechSynthesis.getVoices().find((v) => v.name.includes("Female"))
-      : speechSynthesis.getVoices().find((v) => v.name.includes("Male"))
+
+  const voices = speechSynthesis.getVoices()
+  const keyword = voiceSelect.value === "female" ? "Female" : "Male"
+  const matchedVoice = voices.find((v) => v.name.includes(keyword)) || voices[0] || null
+  if (matchedVoice) {
+    utterance.voice = matchedVoice
+  }
 
   speechSynthesis.speak(utterance)
 }
@@ -287,6 +307,7 @@ function addNote() {
 
   notes.push({ id: Date.now(), text: noteText })
   noteInput.value = ""
+  localStorage.setItem("jarvisNotes", JSON.stringify(notes))
   renderNotes()
 }
 
@@ -315,6 +336,7 @@ function renderNotes() {
 
 function deleteNote(id) {
   notes = notes.filter((n) => n.id !== id)
+  localStorage.setItem("jarvisNotes", JSON.stringify(notes))
   renderNotes()
 }
 
