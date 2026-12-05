@@ -387,3 +387,16 @@ Every canonical key in `COMMAND_ALIASES` (`app.py:17-96`) and its handler (`app.
 
 ---
 
+### 6.4 Cross-Platform Compatibility Matrix
+
+| Capability | Windows (`Windows`) | macOS (`Darwin`) | Linux (`Linux`) |
+| :--- | :--- | :--- | :--- |
+| Time, Date, System Info, CPU, RAM, Disk, Battery, IP | Full | Full | Full (Battery depends on hardware) |
+| Web URLs (`google`, `youtube`, `wikipedia`, social, `github`, `netflix`) | Full (`webbrowser`) | Full (`webbrowser`) | Full (`webbrowser`) |
+| App Launchers (Chrome, Office/LibreOffice, VS Code, VLC, Discord, Slack, Spotify, Calc, Editor, Terminal, Settings, Task Monitor) | Full (some hardcoded Office16 / Discord version paths) | Full (`open -a ...`, note: `System Preferences` renamed `System Settings` on newer macOS) | Partial (assumes GNOME apps: `gnome-terminal`, `nautilus`, `gedit`, `gnome-calculator`, `libreoffice`) |
+| Screen Capture (`screenshot`) | Full (`PIL.ImageGrab`) | Full (`PIL.ImageGrab`) | Conditional (X11/Wayland/Pillow backend dependent) |
+| Power & Lock (`lock`, `sleep`, `shutdown`, `restart`) | Full (`rundll32`, `shutdown`) | Full (`ScreenLock.app`, `osascript`; shutdown/restart may prompt/require privileges) | Partial (`gnome-screensaver-command`, `systemctl`, `shutdown` often requires root/polkit) |
+| Wi-Fi status, Control Panel, Device Mgr, Registry, Volume (`nircmd`), Updates, Cleanup, Defrag, Media Player | Full (volume requires external `nircmd.exe`) | Not implemented / Windows-only | Not implemented / Windows-only |
+
+---
+
