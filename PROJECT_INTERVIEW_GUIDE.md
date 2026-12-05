@@ -229,3 +229,50 @@ sequenceDiagram
 
 ---
 
+### 6.2 Intent Matching Engine (`find_best_match`)
+
+Located at `app.py:110-137`:
+
+```python
+def find_best_match(user_input, aliases_dict):
+    """Find the best matching command using advanced fuzzy matching"""
+    best_match = None
+    best_score = 0.5  # Lower threshold for better matching
+    
+    # First, try exact matches
+    for key, variations in aliases_dict.items():
+        for variation in variations:
+            if user_input == variation:
+                return key
+    
+    # Then try partial matches and fuzzy matching
+    for key, variations in aliases_dict.items():
+        for variation in variations:
+            # Check if user input contains the variation
+            if variation in user_input or user_input in variation:
+                score = SequenceMatcher(None, user_input, variation).ratio()
+                if score > best_score:
+                    best_score = score
+                    best_match = key
+            else:
+                # Fuzzy matching
+                score = SequenceMatcher(None, user_input, variation).ratio()
+                if score > best_score:
+                    best_score = score
+                    best_match = key
+    
+    return best_match
+```
+
+#### Algorithm Analysis (Interview Talking Points)
+- **Stage 1 — Exact Match ($O(N \cdot V)$):** Iterates over all 57 keys and their alias lists (`variations`). If `user_input == variation`, immediately returns the canonical key.
+- **Stage 2 — Fuzzy Match via Ratcliff/Obershelp (`difflib.SequenceMatcher`):**
+  - `SequenceMatcher(None, a, b).ratio()` computes similarity as $\frac{2 \times M}{T}$, where $M$ is the total number of matching characters in longest contiguous matching subsequences and $T = |a| + |b|$.
+  - Minimum acceptance threshold is strictly `> 0.5`.
+  - **Code-level observation:** Both branches of `if variation in user_input or user_input in variation:` execute the **exact same logic**. The author likely intended to boost or return early on substring matches, but left identical `SequenceMatcher` scoring in both branches.
+  - **Post-match behavior in `process_command()`:**
+    - If `find_best_match()` returns a key, `command` is overwritten with `matched_command` and checked against `if command in [...]` blocks.
+    - If `find_best_match()` returns `None`, `process_command()` still checks the raw `command` string against those hardcoded `if command in [...]` lists (e.g., `'network status'`, `'weather info'`, `'open file explorer'`) before returning the fallback help message.
+
+---
+
