@@ -485,3 +485,36 @@ Key functions and state in `static/script.js`:
 
 ---
 
+### 7.4 Styling & Responsive Design (`static/style.css`)
+
+- **Design Language:** Dark futuristic / cyberpunk theme using CSS custom properties:
+  - `--primary-color: #00d4ff` (Electric Cyan)
+  - `--secondary-color: #ff6b35` (Vibrant Orange)
+  - `--bg-dark: #0a0e27`, `--bg-darker: #050812`, `--bg-card: #1a1f3a`
+  - `--success-color: #00ff88`, `--danger-color: #ff3333`
+- **Micro-interactions & Animations:**
+  - `@keyframes pulse` on `.status-dot` (2s infinite opacity pulse)
+  - `@keyframes slideIn` on `.message` (0.3s fade + 10px upward translate)
+  - Smooth collapsible accordion (`.collapsible .section-content` transitions `max-height: 500px` to `0`)
+  - Custom 6px/8px WebKit scrollbars and custom range-slider thumbs with cyan glow
+- **Responsive Breakpoints:**
+  - `@media (max-width: 1024px)`: Sidebar narrows from `350px` to `300px`; message bubbles expand from `max-width: 70%` to `80%`.
+  - `@media (max-width: 768px)`: Layout switches from horizontal flex to vertical stack (`flex-direction: column`); sidebar becomes a horizontal scrollable strip (`max-height: 200px`, `flex-direction: row`); message bubbles expand to `90%`.
+
+---
+
+## 8. Documentation vs. Actual Codebase (Important Discrepancies)
+
+In an interview, demonstrating that you actually read the source code rather than blindly trusting `README.md` is a huge differentiator:
+
+| Topic | Claim in `README.md` / Comments | Actual Codebase Reality |
+| :--- | :--- | :--- |
+| **Command Config File** | Mentions `system_commands.json` and `templates/index.html` | Neither file exists. Commands live in `COMMAND_ALIASES` inside `app.py`, and HTML is served from `static/index.html`. |
+| **Command & Action Counts** | `README.md`: "60+ System Commands and 30+ Quick Actions"; `script.js`: "60+ System Commands & 40+ Quick Actions" | Exact counts in code: **57** command keys in `COMMAND_ALIASES` / `process_command()`, and **56** items in `QUICK_ACTIONS`. |
+| **Listed vs. Implemented Features** | `README.md` lists `Clear Cache` and `System Backup` | Neither exists in `app.py` or `script.js`. |
+| **AI Models (`Gemini FREE`, `GPT-4`, `Claude`)** | UI shows model dropdown and badge ("100% FREE AI models only") | No LLM API/SDK is integrated; `app.py` executes local fuzzy command matching only. `#aiModelSelect` has no JS listener. |
+| **Wake Word ("Hey Jarvis")** | Welcome message & checkbox mention wake word | `#wakeWord` checkbox is never checked in JS; `recognition.continuous` is `false`, so activation is manual click-to-talk only. |
+| **Node / Next.js Files** | `package.json`, `styles/globals.css`, `.gitignore` present | Leftover v0/Next.js scaffolding; not required or executed by `python app.py`. |
+
+---
+
