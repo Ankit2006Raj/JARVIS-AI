@@ -43,3 +43,22 @@
 
 ---
 
+## 2. Complete Repository Inventory
+
+Every file present in `/Users/ankitraj/Downloads/JARVIS-AI-main`:
+
+| File Path | Lines / Size | Role in Project | Runtime Status |
+| :--- | :--- | :--- | :--- |
+| `app.py` | 691 lines | Flask server, `COMMAND_ALIASES` dictionary, `find_best_match()` fuzzy matcher, `process_command()` dispatcher, OS execution handlers | **Active (Backend Core)** |
+| `requirements.txt` | 4 lines | Python package pins (`Flask`, `Flask-CORS`, `psutil`, `Pillow`) | **Active (Dependencies)** |
+| `static/index.html` | 128 lines | Single-page UI layout: sidebar (logo, status, model selector, quick actions, voice settings, notes) + main chat pane | **Active (Frontend Entry)** |
+| `static/script.js` | 348 lines | 56 `QUICK_ACTIONS`, REST client (`fetch('/api/command')`), Web Speech API STT/TTS, `localStorage` notes CRUD, DOM helpers | **Active (Frontend Logic)** |
+| `static/style.css` | 632 lines | Dark cyberpunk/neon theme, CSS variables, custom scrollbars, animations, responsive media queries (`1024px`, `768px`) | **Active (Frontend Styles)** |
+| `README.md` | 229 lines | Project overview, feature list, installation steps, API example (contains some doc drift — see Section 8) | **Documentation** |
+| `screenshot.png` | 356,172 bytes | Reference screenshot of the application UI | **Asset** |
+| `package.json` | 72 lines | Leftover `my-v0-project` Next.js 15 / React 19 / Radix UI / Tailwind template manifest | **Unused by Flask runtime** |
+| `styles/globals.css` | 125 lines | Leftover Tailwind v4 / shadcn theme variables (`oklch` tokens) | **Unused by Flask runtime** |
+| `.gitignore` | 27 lines | Standard Node/Next.js ignore rules (`/node_modules`, `/.next/`, `/out/`, `/build`, `.env*`, `.vercel`, `*.tsbuildinfo`) | **Repo config** |
+
+---
+
