@@ -186,3 +186,46 @@ sequenceDiagram
 
 ---
 
+## 6. Backend Deep Dive (`app.py`)
+
+### 6.1 Flask Server & API Contract
+
+- **App initialization (`app.py:14-15`):**
+  ```python
+  app = Flask(__name__, static_folder='static', static_url_path='/static')
+  CORS(app)
+  ```
+- **Server launch (`app.py:690-691`):**
+  ```python
+  if __name__ == '__main__':
+      app.run(debug=True, port=5000)
+  ```
+
+#### Endpoints
+
+1. **`GET /`** (`index()`)
+   - Returns `send_from_directory('static', 'index.html')`.
+
+2. **`POST /api/command`** (`execute_command()`)
+   - **Request Body (`application/json`):**
+     ```json
+     {
+       "command": "cpu usage"
+     }
+     ```
+   - **Normalization:** `data.get('command', '').lower().strip()`
+   - **Response Body (`200 OK`, `application/json`):**
+     ```json
+     {
+       "response": "Current CPU usage is 18.4%. Your processor is running smoothly."
+     }
+     ```
+   - **Fallback Response (when unmatched):**
+     ```json
+     {
+       "response": "I didn't quite understand '<command>'. Let me help you! Try commands like: 'open word', 'what time is it', 'system info', 'open youtube', 'lock screen', 'cpu usage', or type 'help' to see all available commands."
+     }
+     ```
+
+---
+
