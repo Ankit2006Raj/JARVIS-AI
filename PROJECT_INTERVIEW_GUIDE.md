@@ -546,3 +546,40 @@ curl -X POST http://localhost:5000/api/command \
 
 ---
 
+## 10. Code Audit: Known Bugs, Security Risks & Limitations
+
+Being able to critique your own codebase constructively is one of the strongest signals in mid/senior engineering interviews.
+
+### A. Concrete Bugs Found in Current Code
+1. **Voice Note Overwrites `recognition.onresult` Permanently (`static/script.js:273-288, 348`):**
+   - `const originalOnResult = recognition.onresult` runs at top-level script load, **before** `DOMContentLoaded` invokes `setupEventListeners()`. Therefore `originalOnResult` captures `null`.
+   - When a user clicks the Voice Note button (`🎙️`) once, `addVoiceNote()` replaces `recognition.onresult` and then restores it to `originalOnResult` (`null`), silently breaking regular voice commands afterwards. It also overwrites `recognition.onend` without restoring it.
+   - **Fix:** Store a dedicated mode flag (`let voiceMode = 'command' | 'note'`) and keep a single `recognition.onresult` / `recognition.onend` handler that branches on `voiceMode`.
+2. **Browser Crash if `SpeechRecognition` Is Unsupported (`static/script.js:108-109`):**
+   - `new SpeechRecognition()` throws `TypeError: SpeechRecognition is not a constructor` in browsers without Web Speech Recognition (e.g., Firefox, or certain contexts), halting the script before `DOMContentLoaded` attaches listeners.
+   - **Fix:** Guard with `if (SpeechRecognition) { ... } else { /* disable mic buttons gracefully */ }`.
+3. **TTS Voice Lookup Too Strict (`static/script.js:255-258`):**
+   - Looks for `v.name.includes("Female")` or `v.name.includes("Male")`. On macOS/Windows/Chrome, voice names are usually e.g. `"Samantha"`, `"Alex"`, `"Google US English"`, not `"Male"`/`"Female"`, so `.find()` often returns `undefined` (falling back to default voice). Also `getVoices()` loads asynchronously in Chrome (`onvoiceschanged`).
+4. **Notes Add/Delete Not Auto-Saved (`static/script.js:264-311`):**
+   - Adding or deleting a note updates memory + DOM, but changes are lost on page refresh unless the user explicitly clicks `💾 Save Notes`.
+5. **Malformed Request Body Crashes `/api/command` (`app.py:104-105`):**
+   - `data = request.json` returns `None` if `Content-Type` isn't `application/json` or body is empty, causing `AttributeError: 'NoneType' object has no attribute 'get'`.
+   - **Fix:** `data = request.get_json(silent=True) or {}`.
+6. **Redundant Branch & Substring Penalty in `find_best_match()` (`app.py:125-135`):**
+   - Both `if variation in user_input or user_input in variation:` and `else:` run the exact same `SequenceMatcher(...).ratio()` check. If a user types `"hey jarvis please open google chrome for me"`, the `SequenceMatcher` ratio against `"open chrome"` drops below `0.5` due to length mismatch, even though `"open chrome"` is a substring!
+   - **Fix:** Prioritize substring/token containment or use `partial_ratio` / keyword extraction before falling back to full-string ratio.
+7. **Swallowed Exceptions & Blocking CPU Sample:**
+   - Bare `except:` blocks hide real errors (`PermissionError`, `FileNotFoundError`, `OSError`).
+   - `psutil.cpu_percent(interval=1)` blocks the single-threaded Flask dev request worker for 1 full second.
+
+### B. Security Considerations
+1. **Unauthenticated Local OS Execution + Wide `CORS(app)`:**
+   - Because `CORS(app)` permits any origin and `POST /api/command` lacks authentication or CSRF protection, **any malicious website visited in the user's browser while `app.py` is running locally could fire `fetch("http://localhost:5000/api/command", { body: '{"command":"shutdown"}' })`**.
+   - **Fix:** Restrict CORS to `http://localhost:5000` / `http://127.0.0.1:5000`, require a per-session CSRF/API token, and prompt confirmation before destructive actions (`shutdown`, `restart`, `registry`).
+2. **Werkzeug Debugger Enabled (`debug=True`):**
+   - Exposes interactive debugger pin/reload behavior; must be `False` (or driven by env vars) outside local development.
+3. **Relative Screenshot Path (`screenshot.save('screenshot.png')`):**
+   - Overwrites the same `screenshot.png` in CWD on every capture instead of timestamping into a dedicated output directory.
+
+---
+
