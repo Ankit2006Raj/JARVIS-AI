@@ -29,3 +29,17 @@
 
 ---
 
+## 1. Executive Summary & Elevator Pitch
+
+### 30-Second Elevator Pitch
+> "Jarvis AI Assistant is a full-stack, voice-enabled desktop automation and system-monitoring web application built with a **Python Flask** backend and a **vanilla HTML/CSS/JavaScript** frontend. The browser handles **Speech-to-Text** and **Text-to-Speech** natively via the **Web Speech API**, manages client-side **To-Do Notes** in `localStorage`, and sends natural-language text commands over REST (`POST /api/command`) to Flask. On the server, a **fuzzy command-matching engine** (`difflib.SequenceMatcher`) maps user phrases against **57 command categories** to inspect live hardware telemetry via `psutil`, launch cross-platform applications via `subprocess`/`os.startfile`/`webbrowser`, capture screenshots with `Pillow`, and execute OS power/system controls."
+
+### 2-Minute Technical Summary
+- **Problem Solved:** Provides a unified conversational and one-click dashboard to inspect system health (CPU, RAM, disk, battery, IP, Wi-Fi), launch local desktop/web apps, control OS state (lock, sleep, shutdown, restart, volume), and keep quick voice/text notes without paying for external APIs.
+- **Architectural Pattern:** Lightweight local client-server monolith:
+  - **Presentation & Voice Tier (Browser):** Renders a dark-themed two-pane chat + sidebar UI, runs `SpeechRecognition` for STT, `speechSynthesis` for TTS, and stores notes in `localStorage`.
+  - **Application & OS Automation Tier (Flask):** Exposes `GET /` (serves static SPA) and `POST /api/command` (fuzzy-matches input against `COMMAND_ALIASES` and dispatches OS-specific handlers).
+- **Important Technical Honesty for Interviews:** Although the UI presents an AI Model selector (`Gemini FREE`, `GPT-4`, `Claude`) and a `Wake Word Enabled` checkbox, **no external LLM SDK or wake-word engine is currently wired into `app.py` or `script.js`**. All intelligence in the current codebase is deterministic rule-based + `SequenceMatcher` fuzzy matching running 100% locally. Being transparent about this — and knowing how you would wire an LLM fallback — turns a potential trap into a strong engineering talking point.
+
+---
+
