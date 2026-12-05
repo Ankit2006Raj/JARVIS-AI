@@ -518,3 +518,31 @@ In an interview, demonstrating that you actually read the source code rather tha
 
 ---
 
+## 9. Setup, Installation & Execution
+
+### Prerequisites
+- Python 3.7+ and `pip`
+- Chromium-based browser (Chrome / Edge) recommended for `SpeechRecognition` (`webkitSpeechRecognition`) and `speechSynthesis` support
+- Optional on Windows for volume commands: `nircmd.exe` available on `PATH`
+
+### Run Locally
+```bash
+# 1. Install Python dependencies
+pip install -r requirements.txt
+
+# 2. Start the Flask server (binds to 127.0.0.1:5000 with debug=True)
+python app.py
+
+# 3. Open in browser
+# http://localhost:5000
+```
+
+### Quick API Test via `curl`
+```bash
+curl -X POST http://localhost:5000/api/command \
+  -H "Content-Type: application/json" \
+  -d '{"command": "cpu usage"}'
+```
+
+---
+
