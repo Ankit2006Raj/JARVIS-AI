@@ -114,6 +114,7 @@ if (recognition) {
 }
 
 let isListening = false
+let voiceMode = "command"
 let notes = JSON.parse(localStorage.getItem("jarvisNotes")) || []
 
 // Initialize
@@ -154,6 +155,7 @@ function setupEventListeners() {
 
     recognition.onend = () => {
       isListening = false
+      voiceMode = "command"
       voiceInputBtn.style.background = "rgba(0, 212, 255, 0.1)"
       voiceInputBtn.style.borderColor = "#00d4ff"
     }
@@ -163,11 +165,20 @@ function setupEventListeners() {
       for (let i = event.resultIndex; i < event.results.length; i++) {
         transcript += event.results[i][0].transcript
       }
-      userInput.value = transcript
-      sendMessage()
+      if (voiceMode === "note") {
+        const cleanNote = transcript.trim()
+        if (cleanNote) {
+          notes.push({ id: Date.now(), text: cleanNote })
+          renderNotes()
+        }
+      } else {
+        userInput.value = transcript
+        sendMessage()
+      }
     }
 
     recognition.onerror = (event) => {
+      voiceMode = "command"
       addJarvisMessage(`Voice error: ${event.error}`)
     }
   }
@@ -251,6 +262,7 @@ function toggleVoiceInput() {
   if (isListening) {
     recognition.stop()
   } else {
+    voiceMode = "command"
     recognition.start()
   }
 }
@@ -284,18 +296,7 @@ function addVoiceNote() {
     return
   }
   if (isListening) return
-  recognition.onend = () => {
-    isListening = false
-  }
-  recognition.onresult = (event) => {
-    let transcript = ""
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      transcript += event.results[i][0].transcript
-    }
-    notes.push({ id: Date.now(), text: transcript })
-    renderNotes()
-    recognition.onresult = originalOnResult
-  }
+  voiceMode = "note"
   recognition.start()
 }
 
@@ -356,5 +357,3 @@ function escapeHtml(text) {
   return div.innerHTML
 }
 
-// Store original onResult for voice notes
-const originalOnResult = recognition ? recognition.onresult : null
