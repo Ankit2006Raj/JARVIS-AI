@@ -276,3 +276,114 @@ def find_best_match(user_input, aliases_dict):
 
 ---
 
+### 6.3 Complete Command Catalog (All 57 Commands)
+
+Every canonical key in `COMMAND_ALIASES` (`app.py:17-96`) and its handler (`app.py:139-688`):
+
+#### 1. Time & Date (2 commands)
+| Key | Aliases | Implementation & Output |
+| :--- | :--- | :--- |
+| `time` | `what time is it`, `current time`, `time`, `tell me time`, `what is the time`, `show time`, `time now` | Formats `datetime.datetime.now()` as `%I:%M:%S %p` and `%A, %B %d, %Y`. |
+| `date` | `what date is it`, `current date`, `date`, `today date`, `what is today`, `show date`, `today` | Returns formatted `%A, %B %d, %Y`. |
+
+#### 2. System Information & Telemetry (7 commands)
+| Key | Aliases | Implementation & Output |
+| :--- | :--- | :--- |
+| `systeminfo` | `system info`, `system information`, `computer info`, `pc info`, `system details`, `show system info` | Reads `platform.system()`, `platform.release()`, `platform.processor()`, `platform.python_version()`. |
+| `cpu` | `cpu usage`, `cpu percent`, `processor usage`, `cpu load`, `show cpu`, `cpu info` | Calls `psutil.cpu_percent(interval=1)` (blocks 1 second to sample CPU) and classifies load (`<50%` smoothly, `<80%` working hard, `>=80%` high load). |
+| `memory` | `memory usage`, `ram usage`, `memory info`, `show memory`, `memory status`, `ram info` | Calls `psutil.virtual_memory()`, reports `percent`, `used // 1024**3` GB, `total // 1024**3` GB. |
+| `disk` | `disk usage`, `storage usage`, `disk space`, `show disk`, `disk info`, `storage info` | Calls `psutil.disk_usage('/')`, reports `percent`, `used` GB, `total` GB. |
+| `battery` | `battery status`, `battery info`, `battery level`, `show battery`, `battery percentage` | Calls `psutil.sensors_battery()`, reports percentage and `Charging` / `Discharging`; catches missing battery (e.g., desktop PCs). |
+| `ip` | `ip address`, `my ip`, `ip info`, `show ip`, `what is my ip`, `ip` | Uses `socket.gethostname()` + `socket.gethostbyname(hostname)`. |
+| `wifi` | `wifi status`, `network status`, `wifi connection`, `show wifi`, `wifi info`, `network info` | On Windows, runs `netsh wlan show interfaces` via `subprocess.run` and checks for `'connected'`. On macOS/Linux, returns static message saying Wi-Fi check is Windows-only and system appears online. |
+
+#### 3. Web Browsers & Search (4 commands)
+| Key | Aliases | Implementation & Output |
+| :--- | :--- | :--- |
+| `chrome` | `open browser`, `open chrome`, `google chrome`, `chrome browser`, `chrome app`, `start chrome`, `launch chrome`, `open google chrome` | Windows: `os.startfile('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe')`; macOS: `open -a Google Chrome`; Linux: `google-chrome`. Fallback: `webbrowser.open('https://www.google.com')`. |
+| `google` | `open google`, `google search`, `search google`, `go to google`, `open google.com` | `webbrowser.open('https://www.google.com')` |
+| `youtube` | `open youtube`, `youtube video`, `watch youtube`, `youtube app`, `start youtube`, `launch youtube`, `go to youtube` | `webbrowser.open('https://www.youtube.com')` |
+| `wikipedia` | `open wikipedia`, `wikipedia search`, `wikipedia app`, `start wikipedia`, `launch wikipedia`, `go to wikipedia` | `webbrowser.open('https://www.wikipedia.org')` |
+
+#### 4. Microsoft Office (3 commands)
+| Key | Aliases | Implementation & Output |
+| :--- | :--- | :--- |
+| `word` | `open word`, `ms word`, `microsoft word`, `word document`, `word processor`, `word app`, `open ms word`, `start word`, `launch word` | Win: `WINWORD.EXE` (Office16); macOS: `Microsoft Word`; Linux: `libreoffice --writer`. |
+| `excel` | `open excel`, `ms excel`, `microsoft excel`, `spreadsheet`, `excel sheet`, `excel app`, `open ms excel`, `start excel`, `launch excel` | Win: `EXCEL.EXE` (Office16); macOS: `Microsoft Excel`; Linux: `libreoffice --calc`. |
+| `powerpoint` | `open powerpoint`, `ms powerpoint`, `microsoft powerpoint`, `presentation`, `ppt`, `powerpoint app`, `open ppt`, `start powerpoint`, `launch powerpoint` | Win: `POWERPNT.EXE` (Office16); macOS: `Microsoft PowerPoint`; Linux: `libreoffice --impress`. |
+
+#### 5. Social Media & Communication (8 commands)
+| Key | Aliases | Implementation |
+| :--- | :--- | :--- |
+| `instagram` | `open instagram`, `instagram app`, `insta`, `start instagram`, `launch instagram`, `go to instagram`, `open insta` | `webbrowser.open('https://www.instagram.com')` |
+| `facebook` | `open facebook`, `facebook app`, `fb`, `start facebook`, `launch facebook`, `go to facebook`, `open fb` | `webbrowser.open('https://www.facebook.com')` |
+| `twitter` | `open twitter`, `open x`, `twitter app`, `x app`, `start twitter`, `launch twitter`, `go to twitter`, `open x.com` | `webbrowser.open('https://www.twitter.com')` |
+| `gmail` | `open gmail`, `gmail email`, `google mail`, `gmail app`, `start gmail`, `launch gmail`, `go to gmail`, `open mail` | `webbrowser.open('https://mail.google.com')` |
+| `whatsapp` | `open whatsapp`, `whatsapp web`, `whatsapp app`, `start whatsapp`, `launch whatsapp`, `go to whatsapp`, `open whatsapp web` | `webbrowser.open('https://web.whatsapp.com')` |
+| `telegram` | `open telegram`, `telegram app`, `start telegram`, `launch telegram`, `go to telegram`, `open telegram app` | `webbrowser.open('https://web.telegram.org')` |
+| `discord` | `open discord`, `discord app`, `start discord`, `launch discord`, `go to discord`, `open discord app` | Native app (`Discord.exe` / `Discord` / `discord`) with fallback to `https://discord.com`. |
+| `slack` | `open slack`, `slack app`, `start slack`, `launch slack`, `go to slack`, `open slack app` | Native app (`slack.exe` / `Slack` / `slack`) with fallback to `https://slack.com`. |
+
+#### 6. Entertainment & Media (3 commands)
+| Key | Aliases | Implementation |
+| :--- | :--- | :--- |
+| `spotify` | `open spotify`, `spotify music`, `spotify app`, `start spotify`, `launch spotify`, `go to spotify`, `open spotify app` | Native app (`Spotify.exe` / `Spotify` / `spotify`) with fallback to `https://www.spotify.com`. |
+| `netflix` | `open netflix`, `netflix app`, `netflix movie`, `start netflix`, `launch netflix`, `go to netflix`, `open netflix app` | `webbrowser.open('https://www.netflix.com')` |
+| `vlc` | `open vlc`, `vlc player`, `video player`, `start vlc`, `launch vlc`, `open vlc player` | Win: `VLC\vlc.exe`; macOS: `VLC`; Linux: `vlc`. |
+
+#### 7. Development Tools (3 commands)
+| Key | Aliases | Implementation |
+| :--- | :--- | :--- |
+| `vscode` | `open vscode`, `open vs code`, `visual studio code`, `code editor`, `start vscode`, `launch vscode`, `open code`, `start vs code` | Win: `Code.exe`; macOS: `Visual Studio Code`; Linux: `code`. |
+| `github` | `open github`, `github app`, `start github`, `launch github`, `go to github`, `open github app` | `webbrowser.open('https://www.github.com')` |
+| `cmd` | `open command prompt`, `open cmd`, `command line`, `terminal`, `start cmd`, `launch cmd`, `open terminal`, `command prompt` | Win: `cmd.exe`; macOS: `Terminal`; Linux: `gnome-terminal`. |
+
+#### 8. Graphics & Design (2 commands)
+| Key | Aliases | Implementation |
+| :--- | :--- | :--- |
+| `paint` | `open paint`, `ms paint`, `paint app`, `start paint`, `launch paint`, `open ms paint`, `start ms paint` | Win: `mspaint.exe`; macOS: `Preview`; Linux: `pinta`. |
+| `photoshop` | `open photoshop`, `adobe photoshop`, `photoshop app`, `start photoshop`, `launch photoshop`, `open adobe photoshop` | Win: `Adobe Photoshop 2024\Photoshop.exe`; macOS: `Adobe Photoshop`; Linux: `photoshop`. |
+
+#### 9. System Tools (9 commands)
+| Key | Aliases | Windows | macOS | Linux |
+| :--- | :--- | :--- | :--- | :--- |
+| `calculator` | `open calculator`, `calculator app`, `calc`, `start calculator`, `launch calculator`, `open calc`, `calculator` | `calc.exe` | `Calculator` | `gnome-calculator` |
+| `notepad` | `open notepad`, `open text editor`, `notepad app`, `text editor`, `start notepad`, `launch notepad` | `notepad.exe` | `TextEdit` | `gedit` |
+| `explorer` | `open file explorer`, `open files`, `file explorer`, `file manager`, `start explorer`, `launch explorer`, `open file manager` | `explorer.exe` | `open .` | `nautilus .` |
+| `settings` | `open settings`, `settings app`, `system settings`, `start settings`, `launch settings`, `open system settings` | `ms-settings:` | `System Preferences` | `gnome-control-center` |
+| `taskmanager` | `open task manager`, `task manager`, `task mgr`, `start task manager`, `launch task manager`, `open task mgr` | `taskmgr.exe` | `Activity Monitor` | `gnome-system-monitor` |
+| `controlpanel` | `open control panel`, `control panel`, `start control panel`, `launch control panel` | `control.exe` | Windows-only msg | Windows-only msg |
+| `devicemanager` | `open device manager`, `device manager`, `start device manager`, `launch device manager` | `devmgmt.msc` | Windows-only msg | Windows-only msg |
+| `registry` | `open registry`, `registry editor`, `regedit`, `start registry`, `launch registry`, `open regedit` | `regedit.exe` | Windows-only msg | Windows-only msg |
+| `systemmonitor` | `open system monitor`, `performance monitor`, `system performance`, `start system monitor`, `launch system monitor` | `perfmon.exe` | `Activity Monitor` | `gnome-system-monitor` |
+
+#### 10. System Control (4 commands)
+| Key | Aliases | Windows | macOS | Linux |
+| :--- | :--- | :--- | :--- | :--- |
+| `lock` | `lock screen`, `lock`, `lock computer`, `lock system`, `lock now` | `rundll32.exe user32.dll,LockWorkStation` | `open -a /System/Library/CoreServices/ScreenLock.app` | `gnome-screensaver-command -l` |
+| `sleep` | `sleep`, `sleep mode`, `go to sleep`, `sleep now`, `put to sleep` | `rundll32.exe powrprof.dll,SetSuspendState 0,1,0` | `osascript -e "tell application \"System Events\" to sleep"` | `systemctl suspend` |
+| `shutdown` | `shutdown`, `shut down`, `power off`, `turn off`, `shutdown now`, `power down` | `shutdown /s /t 30` | `osascript -e "tell application \"System Events\" to shut down"` | `shutdown -h +1` |
+| `restart` | `restart`, `reboot`, `restart computer`, `restart system`, `reboot now` | `shutdown /r /t 30` | `osascript -e "tell application \"System Events\" to restart"` | `shutdown -r +1` |
+
+#### 11. Audio / Visual Control (5 commands)
+| Key | Aliases | Implementation |
+| :--- | :--- | :--- |
+| `volumeup` | `volume up`, `increase volume`, `louder`, `turn up volume`, `volume higher` | Windows: `nircmd.exe changesysvolume 5000`; macOS/Linux: no-op, returns `"Volume increased."` |
+| `volumedown` | `volume down`, `decrease volume`, `quieter`, `turn down volume`, `volume lower` | Windows: `nircmd.exe changesysvolume -5000`; macOS/Linux: no-op, returns `"Volume decreased."` |
+| `mute` | `mute`, `mute audio`, `silence`, `mute sound`, `mute system` | Windows: `nircmd.exe mutesysvolume 1`; macOS/Linux: no-op, returns `"System muted."` |
+| `brightnessup` | `brightness up`, `increase brightness`, `brighter`, `turn up brightness`, `brightness higher` | Informational stub: `"Brightness increased. (Note: Requires system-specific tools)"` |
+| `brightnessdown` | `brightness down`, `decrease brightness`, `darker`, `turn down brightness`, `brightness lower` | Informational stub: `"Brightness decreased. (Note: Requires system-specific tools)"` |
+
+#### 12. Utilities & Help (7 commands)
+| Key | Aliases | Implementation |
+| :--- | :--- | :--- |
+| `screenshot` | `take screenshot`, `screenshot`, `capture screen`, `screen capture`, `take screenshot now` | `from PIL import ImageGrab` -> `ImageGrab.grab().save('screenshot.png')` |
+| `updates` | `check updates`, `check for updates`, `update check`, `show updates` | Windows: `start ms-settings:windowsupdate`; others: no-op returning `"Opening Windows Update..."` |
+| `cleanup` | `disk cleanup`, `clean disk`, `cleanup`, `clean up disk`, `disk clean` | Windows: `cleanmgr.exe`; others: no-op returning `"Opening Disk Cleanup..."` |
+| `defrag` | `defragment`, `defrag`, `defragmentation`, `defrag disk`, `defragment disk` | Windows: `defrag C: /U /V`; others: no-op returning `"Defragmentation started..."` |
+| `weather` | `weather`, `weather info`, `weather forecast`, `show weather`, `what is the weather` | Informational stub: `"Weather information requires internet connection. Please check your weather app or visit weather.com"` |
+| `music` | `play music`, `music player`, `open music`, `start music`, `launch music` | Windows: `os.startfile('wmplayer.exe')`; others: no-op returning `"Opening media player..."` |
+| `help` | `help`, `what can you do`, `available commands`, `show commands`, `help me`, `show help` | Returns multi-line summary of supported command groups |
+
+---
+
