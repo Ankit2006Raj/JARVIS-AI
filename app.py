@@ -743,4 +743,6 @@ Try saying or typing: "open word", "what time is it", "cpu usage", "lock screen"
     return f"I didn't quite understand '{command}'. Let me help you! Try commands like: 'open word', 'what time is it', 'system info', 'open youtube', 'lock screen', 'cpu usage', or type 'help' to see all available commands."
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    debug_mode = os.getenv('FLASK_DEBUG', 'false').lower() == 'true'
+    port = int(os.getenv('PORT', '5000'))
+    app.run(debug=debug_mode, port=port)
