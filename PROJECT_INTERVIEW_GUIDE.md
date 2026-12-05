@@ -583,3 +583,23 @@ Being able to critique your own codebase constructively is one of the strongest 
 
 ---
 
+## 11. Productionization & System Design Extensions
+
+If asked *"How would you take this from a college/personal prototype to production?"*, present this concrete roadmap:
+
+1. **Hybrid Intent Pipeline (Fast Local + LLM Tool-Calling Fallback):**
+   - Keep deterministic/local regex + fuzzy matching as **Tier 1 (zero-latency, offline, free)** for known OS commands.
+   - Route unmatched conversational queries (`None` from `find_best_match`) to **Tier 2 (LLM via Gemini / OpenAI / Anthropic / local Ollama)** with structured JSON tool/function calling, honoring `#aiModelSelect`.
+2. **Data-Driven Command Registry (Open/Closed Principle):**
+   - Replace the 550-line `if/elif` chain in `process_command()` with a declarative registry (or external `commands.json` + handler decorator `@register_command("cpu", aliases=[...])`), making adding commands $O(1)$ boilerplate.
+3. **True Wake-Word Detection:**
+   - Run lightweight client-side audio framing (e.g., Web Audio API + Porcupine WASM / continuous `SpeechRecognition` with state machine `IDLE -> AWAKE -> LISTENING`) when `#wakeWord` is checked.
+4. **Hardened Security Boundary:**
+   - Strict origin allowlist, session bearer token, explicit confirmation modal for destructive system commands (`shutdown`, `restart`, `sleep`, `regedit`), and structured audit logging (`logging` module).
+5. **Async Telemetry & Real-Time Streaming:**
+   - Stream live CPU/RAM/Battery metrics over WebSockets or Server-Sent Events (SSE) instead of polling on click, and stream LLM token responses via SSE.
+6. **Testing & CI:**
+   - `pytest` unit tests mocking `psutil`, `subprocess`, `os`, and `webbrowser` to verify all 57 command routes across `Windows`, `Darwin`, and `Linux` platform branches, plus Playwright/Jest tests for frontend DOM and `localStorage`.
+
+---
+
