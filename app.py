@@ -1,6 +1,6 @@
 from flask import Flask, send_from_directory, request, jsonify
 from flask_cors import CORS
-import json
+import logging
 import os
 import platform
 import subprocess
@@ -9,7 +9,9 @@ import datetime
 import socket
 import webbrowser
 from difflib import SequenceMatcher
-import re
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__, static_folder='static', static_url_path='/static')
 CORS(app)
@@ -179,7 +181,8 @@ def process_command(command):
             battery = psutil.sensors_battery()
             status = 'Charging' if battery.power_plugged else 'Discharging'
             return f"Battery: {battery.percent}%. Status: {status}."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Battery information not available on this system."
     
     # Network
@@ -188,7 +191,8 @@ def process_command(command):
             hostname = socket.gethostname()
             ip = socket.gethostbyname(hostname)
             return f"Your IP address is {ip}. Hostname: {hostname}"
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not retrieve IP address."
     
     if command in ['wifi', 'network status', 'wifi connection']:
@@ -201,7 +205,8 @@ def process_command(command):
                     return "WiFi is not connected."
             else:
                 return "WiFi status check available on Windows. Your system appears to be online."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not check WiFi status."
     
     # Web Browsers & Search
@@ -214,32 +219,37 @@ def process_command(command):
             else:
                 subprocess.Popen(['google-chrome'])
             return "Opening Chrome browser for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             try:
                 webbrowser.open('https://www.google.com')
                 return "Opening default browser..."
-            except:
+            except Exception as exc:
+                logger.warning("Fallback failed for '%s': %s", command, exc)
                 return "Could not open browser. Please ensure Chrome is installed."
     
     if command in ['google', 'open google', 'google search']:
         try:
             webbrowser.open('https://www.google.com')
             return "Opening Google search engine..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Google."
     
     if command in ['youtube', 'open youtube', 'youtube video']:
         try:
             webbrowser.open('https://www.youtube.com')
             return "Opening YouTube. Enjoy watching!"
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open YouTube."
     
     if command in ['wikipedia', 'open wikipedia', 'wikipedia search']:
         try:
             webbrowser.open('https://www.wikipedia.org')
             return "Opening Wikipedia for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Wikipedia."
     
     # Microsoft Office Applications
@@ -252,7 +262,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['libreoffice', '--writer'])
             return "Opening Microsoft Word for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Microsoft Word not found. Please install Microsoft Office or LibreOffice."
     
     if command in ['excel', 'open excel', 'ms excel']:
@@ -264,7 +275,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['libreoffice', '--calc'])
             return "Opening Microsoft Excel for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Microsoft Excel not found. Please install Microsoft Office or LibreOffice."
     
     if command in ['powerpoint', 'open powerpoint', 'ms powerpoint']:
@@ -276,7 +288,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['libreoffice', '--impress'])
             return "Opening Microsoft PowerPoint for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Microsoft PowerPoint not found. Please install Microsoft Office or LibreOffice."
     
     # Social Media & Communication
@@ -284,42 +297,48 @@ def process_command(command):
         try:
             webbrowser.open('https://www.instagram.com')
             return "Opening Instagram. Have fun!"
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Instagram."
     
     if command in ['facebook', 'open facebook', 'fb']:
         try:
             webbrowser.open('https://www.facebook.com')
             return "Opening Facebook for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Facebook."
     
     if command in ['twitter', 'open twitter', 'open x']:
         try:
             webbrowser.open('https://www.twitter.com')
             return "Opening Twitter/X for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Twitter."
     
     if command in ['gmail', 'open gmail', 'google mail']:
         try:
             webbrowser.open('https://mail.google.com')
             return "Opening Gmail. Check your emails!"
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Gmail."
     
     if command in ['whatsapp', 'open whatsapp', 'whatsapp web']:
         try:
             webbrowser.open('https://web.whatsapp.com')
             return "Opening WhatsApp Web for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open WhatsApp."
     
     if command in ['telegram', 'open telegram', 'telegram app']:
         try:
             webbrowser.open('https://web.telegram.org')
             return "Opening Telegram for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Telegram."
     
     if command in ['discord', 'open discord', 'discord app']:
@@ -331,11 +350,13 @@ def process_command(command):
             else:
                 subprocess.Popen(['discord'])
             return "Opening Discord for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             try:
                 webbrowser.open('https://discord.com')
                 return "Opening Discord in browser..."
-            except:
+            except Exception as exc:
+                logger.warning("Fallback failed for '%s': %s", command, exc)
                 return "Could not open Discord."
     
     if command in ['slack', 'open slack', 'slack app']:
@@ -347,11 +368,13 @@ def process_command(command):
             else:
                 subprocess.Popen(['slack'])
             return "Opening Slack for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             try:
                 webbrowser.open('https://slack.com')
                 return "Opening Slack in browser..."
-            except:
+            except Exception as exc:
+                logger.warning("Fallback failed for '%s': %s", command, exc)
                 return "Could not open Slack."
     
     # Entertainment & Media
@@ -364,18 +387,21 @@ def process_command(command):
             else:
                 subprocess.Popen(['spotify'])
             return "Opening Spotify. Enjoy your music!"
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             try:
                 webbrowser.open('https://www.spotify.com')
                 return "Opening Spotify in browser..."
-            except:
+            except Exception as exc:
+                logger.warning("Fallback failed for '%s': %s", command, exc)
                 return "Could not open Spotify."
     
     if command in ['netflix', 'open netflix', 'netflix movie']:
         try:
             webbrowser.open('https://www.netflix.com')
             return "Opening Netflix. Enjoy watching!"
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Netflix."
     
     if command in ['vlc', 'open vlc', 'vlc player']:
@@ -387,7 +413,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['vlc'])
             return "Opening VLC Player for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "VLC Player not found. Please install it."
     
     # Development & Tools
@@ -400,14 +427,16 @@ def process_command(command):
             else:
                 subprocess.Popen(['code'])
             return "Opening Visual Studio Code for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Visual Studio Code not found. Please install it."
     
     if command in ['github', 'open github', 'github app']:
         try:
             webbrowser.open('https://www.github.com')
             return "Opening GitHub for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open GitHub."
     
     if command in ['cmd', 'open command prompt', 'open cmd']:
@@ -419,7 +448,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['gnome-terminal'])
             return "Opening Command Prompt for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Command Prompt."
     
     # Graphics & Design
@@ -432,7 +462,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['pinta'])
             return "Opening Paint for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Paint not found. Please install it."
     
     if command in ['photoshop', 'open photoshop', 'adobe photoshop']:
@@ -444,7 +475,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['photoshop'])
             return "Opening Photoshop for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Photoshop not found. Please install it."
     
     # System Tools
@@ -457,7 +489,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['gnome-calculator'])
             return "Opening Calculator for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Calculator."
     
     if command in ['notepad', 'open notepad', 'text editor']:
@@ -469,7 +502,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['gedit'])
             return "Opening Notepad for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Notepad."
     
     if command in ['explorer', 'open file explorer', 'file manager']:
@@ -481,7 +515,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['nautilus', '.'])
             return "Opening File Explorer for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open File Explorer."
     
     if command in ['settings', 'open settings', 'system settings']:
@@ -493,7 +528,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['gnome-control-center'])
             return "Opening Settings for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Settings."
     
     if command in ['taskmanager', 'open task manager', 'task mgr']:
@@ -505,7 +541,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['gnome-system-monitor'])
             return "Opening Task Manager for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Task Manager."
     
     if command in ['controlpanel', 'open control panel', 'control panel']:
@@ -514,7 +551,8 @@ def process_command(command):
                 os.startfile('control.exe')
             else:
                 return "Control Panel is Windows only."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Control Panel."
     
     if command in ['devicemanager', 'open device manager', 'device manager']:
@@ -523,7 +561,8 @@ def process_command(command):
                 os.startfile('devmgmt.msc')
             else:
                 return "Device Manager is Windows only."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Device Manager."
     
     if command in ['registry', 'open registry', 'registry editor']:
@@ -532,7 +571,8 @@ def process_command(command):
                 os.startfile('regedit.exe')
             else:
                 return "Registry Editor is Windows only."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Registry Editor."
     
     if command in ['systemmonitor', 'open system monitor', 'performance monitor']:
@@ -544,7 +584,8 @@ def process_command(command):
             else:
                 subprocess.Popen(['gnome-system-monitor'])
             return "Opening System Monitor for you..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open System Monitor."
     
     # System Control
@@ -557,7 +598,8 @@ def process_command(command):
             else:
                 os.system('gnome-screensaver-command -l')
             return "Locking your screen now..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not lock screen."
     
     if command in ['sleep', 'sleep mode', 'go to sleep']:
@@ -569,7 +611,8 @@ def process_command(command):
             else:
                 os.system('systemctl suspend')
             return "Going to sleep mode now..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not enter sleep mode."
     
     if command in ['shutdown', 'shut down', 'power off']:
@@ -581,7 +624,8 @@ def process_command(command):
             else:
                 os.system('shutdown -h +1')
             return "System will shutdown in 30 seconds. Save your work!"
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not shutdown system."
     
     if command in ['restart', 'reboot', 'restart computer']:
@@ -593,7 +637,8 @@ def process_command(command):
             else:
                 os.system('shutdown -r +1')
             return "System will restart in 30 seconds. Save your work!"
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not restart system."
     
     # Volume Control
@@ -602,7 +647,8 @@ def process_command(command):
             if platform.system() == 'Windows':
                 os.system('nircmd.exe changesysvolume 5000')
             return "Volume increased."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not adjust volume."
     
     if command in ['volumedown', 'volume down', 'decrease volume']:
@@ -610,7 +656,8 @@ def process_command(command):
             if platform.system() == 'Windows':
                 os.system('nircmd.exe changesysvolume -5000')
             return "Volume decreased."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not adjust volume."
     
     if command in ['mute', 'mute audio', 'silence']:
@@ -618,7 +665,8 @@ def process_command(command):
             if platform.system() == 'Windows':
                 os.system('nircmd.exe mutesysvolume 1')
             return "System muted."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not mute system."
     
     # Brightness Control
@@ -637,7 +685,8 @@ def process_command(command):
             if platform.system() == 'Windows':
                 os.startfile('wmplayer.exe')
             return "Opening media player..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open media player."
     
     if command in ['screenshot', 'take screenshot', 'capture screen']:
@@ -646,7 +695,8 @@ def process_command(command):
             screenshot = ImageGrab.grab()
             screenshot.save('screenshot.png')
             return "Screenshot saved as screenshot.png in your project folder."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not take screenshot. Please install Pillow: pip install Pillow"
     
     if command in ['updates', 'check updates', 'check for updates']:
@@ -654,7 +704,8 @@ def process_command(command):
             if platform.system() == 'Windows':
                 os.system('start ms-settings:windowsupdate')
             return "Opening Windows Update..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not check updates."
     
     if command in ['cleanup', 'disk cleanup', 'clean disk']:
@@ -662,7 +713,8 @@ def process_command(command):
             if platform.system() == 'Windows':
                 os.system('cleanmgr.exe')
             return "Opening Disk Cleanup..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not open Disk Cleanup."
     
     if command in ['defrag', 'defragment', 'defragmentation']:
@@ -670,7 +722,8 @@ def process_command(command):
             if platform.system() == 'Windows':
                 os.system('defrag C: /U /V')
             return "Defragmentation started..."
-        except:
+        except Exception as exc:
+            logger.warning("Command '%s' failed: %s", command, exc)
             return "Could not start defragmentation."
     
     # Help
