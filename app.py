@@ -101,9 +101,13 @@ def index():
 
 @app.route('/api/command', methods=['POST'])
 def execute_command():
-    data = request.json
-    command = data.get('command', '').lower().strip()
-    
+    data = request.get_json(silent=True) or {}
+    raw_command = data.get('command', '')
+    command = raw_command.lower().strip() if isinstance(raw_command, str) else ''
+
+    if not command:
+        return jsonify({'response': "Please enter a command or type 'help' to see available commands."}), 400
+
     response = process_command(command)
     return jsonify({'response': response})
 
