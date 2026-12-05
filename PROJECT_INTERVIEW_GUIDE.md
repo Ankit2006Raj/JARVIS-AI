@@ -92,3 +92,48 @@ Every file present in `/Users/ankitraj/Downloads/JARVIS-AI-main`:
 
 ---
 
+## 4. High-Level System Architecture
+
+```mermaid
+flowchart TB
+    subgraph Client["Browser Client (static/index.html + script.js + style.css)"]
+        UI["Chat UI & 56 Quick Action Buttons"]
+        STT["Web Speech API: SpeechRecognition"]
+        TTS["Web Speech API: speechSynthesis"]
+        Notes["Notes Manager (localStorage: jarvisNotes)"]
+    end
+
+    subgraph Server["Python Flask Backend (app.py - Port 5000)"]
+        StaticRoute["GET / -> send_from_directory('static', 'index.html')"]
+        ApiRoute["POST /api/command -> execute_command()"]
+        Matcher["find_best_match(user_input, COMMAND_ALIASES)\nExact match + difflib.SequenceMatcher (threshold > 0.5)"]
+        Dispatcher["process_command(command)\n57 Command Handlers"]
+    end
+
+    subgraph OS["Host Operating System (Windows / macOS / Linux)"]
+        Telemetry["psutil / socket / platform / datetime"]
+        Apps["os.startfile / subprocess.Popen / webbrowser"]
+        SysCtrl["os.system (lock, sleep, shutdown, nircmd, etc.)"]
+        Screen["PIL.ImageGrab -> screenshot.png"]
+    end
+
+    UI -->|"User loads app"| StaticRoute
+    STT -->|"Transcript"| UI
+    UI -->|"JSON { command }"| ApiRoute
+    ApiRoute --> Matcher --> Dispatcher
+    Dispatcher --> Telemetry
+    Dispatcher --> Apps
+    Dispatcher --> SysCtrl
+    Dispatcher --> Screen
+    Dispatcher -->|"JSON { response }"| UI
+    UI -->|"If voiceResponse checked"| TTS
+    STT -.->|"Voice Note"| Notes
+```
+
+### Architectural Characteristics
+1. **Local Execution Model:** Unlike cloud-hosted chatbots, the backend **must** run on the user's own machine because it interacts directly with local OS processes, hardware sensors, screen framebuffers, and power states.
+2. **Stateless REST Backend + Stateful Client:** Flask keeps **no session state, database, or conversation history**. All chat history exists in the DOM (ephemeral per page load), and notes exist in browser `localStorage`.
+3. **Browser-Offloaded Voice Processing:** Moving STT and TTS to the browser's Web Speech API avoids heavy Python audio dependencies (like `PyAudio`, `SpeechRecognition`, `pyttsx3`, or local Whisper models) and eliminates audio-streaming latency over HTTP.
+
+---
+
