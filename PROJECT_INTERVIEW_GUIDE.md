@@ -137,3 +137,52 @@ flowchart TB
 
 ---
 
+## 5. End-to-End Request & Voice Data Flows
+
+### Flow A: Text or Quick Action Command Execution
+```mermaid
+sequenceDiagram
+    actor User
+    participant DOM as Browser UI (script.js)
+    participant Flask as Flask API (app.py)
+    participant Matcher as find_best_match()
+    participant OS as Host OS / psutil
+
+    alt Typed Message
+        User->>DOM: Types command & presses Enter or Send
+    else Quick Action Click
+        User->>DOM: Clicks Quick Action button
+        DOM->>DOM: Sets userInput.value = action.command
+    end
+
+    DOM->>DOM: addUserMessage(message) (HTML-escaped)
+    DOM->>Flask: POST /api/command {"command": message}
+    Flask->>Flask: lower().strip()
+    Flask->>Matcher: Match against 57 COMMAND_ALIASES
+    Matcher-->>Flask: Canonical command key (or None)
+    Flask->>OS: Execute matching handler
+    OS-->>Flask: Result / Status string
+    Flask-->>DOM: 200 OK {"response": "..."}
+    DOM->>DOM: addJarvisMessage(data.response)
+    opt voiceResponseCheckbox.checked == true
+        DOM->>DOM: speakResponse(data.response) via speechSynthesis
+    end
+```
+
+### Flow B: Voice Command Flow
+1. User clicks `#voiceInputBtn` (`🎤`) -> `toggleVoiceInput()` calls `recognition.start()`.
+2. `recognition.onstart` sets `isListening = true` and highlights the button orange (`#ff6b35`).
+3. Browser captures audio and sends it to the browser vendor's speech engine (`continuous = false`, `interimResults = false`, `lang = "en-US"`).
+4. `recognition.onresult` concatenates `event.results[i][0].transcript`, writes it into `#userInput`, and invokes `sendMessage()`.
+5. `recognition.onend` resets `isListening = false` and restores cyan button styling (`#00d4ff`).
+6. Response comes back from Flask and is spoken aloud via `SpeechSynthesisUtterance` using the selected rate (`0.5x–2x`), volume (`0%–100%`), and voice filter (`Female` or `Male`).
+
+### Flow C: Client-Side Notes Management
+1. On `DOMContentLoaded`, `notes` is hydrated via `JSON.parse(localStorage.getItem("jarvisNotes")) || []` and rendered via `renderNotes()`.
+2. **Add Text Note:** User types into `#noteInput` and clicks `➕` (`#addNoteBtn`) -> pushes `{ id: Date.now(), text: noteText }` to `notes` and re-renders DOM.
+3. **Add Voice Note:** User clicks `🎙️` (`#voiceNoteBtn`) -> `addVoiceNote()` temporarily overrides `recognition.onresult` and `recognition.onend`, appends `{ id: Date.now(), text: transcript }` to `notes`, and re-renders. *(See Section 10 for the `originalOnResult` initialization bug here.)*
+4. **Delete Note:** Clicking `✕` calls `deleteNote(id)` -> filters `notes` array in memory and re-renders.
+5. **Persist / Clear:** Clicking `💾 Save Notes` calls `localStorage.setItem("jarvisNotes", JSON.stringify(notes))` and posts a confirmation message in chat. Clicking `❌ Clear All` prompts `confirm("Clear all notes?")`, empties `notes`, and calls `localStorage.removeItem("jarvisNotes")`.
+
+---
+
