@@ -62,3 +62,33 @@ Every file present in `/Users/ankitraj/Downloads/JARVIS-AI-main`:
 
 ---
 
+## 3. Tech Stack & Dependencies
+
+### Backend (`requirements.txt`)
+| Package | Version | Purpose in Codebase |
+| :--- | :--- | :--- |
+| `Flask` | `2.3.3` | HTTP server, static file serving (`send_from_directory`), routing (`/` and `/api/command`), JSON request/response handling |
+| `Flask-CORS` | `4.0.0` | Cross-Origin Resource Sharing (`CORS(app)`) enabling requests from other local origins/ports |
+| `psutil` | `5.9.5` | Cross-platform process & system telemetry (`cpu_percent`, `virtual_memory`, `disk_usage`, `sensors_battery`) |
+| `Pillow` | `10.0.0` | Lazy-imported (`from PIL import ImageGrab`) in the `screenshot` command to capture the screen and save `screenshot.png` |
+
+### Python Standard Library Modules Used (`app.py`)
+- `os` — `os.startfile()` (Windows file/app execution), `os.system()` (shell commands for lock/sleep/shutdown/restart/nircmd/cleanmgr/defrag), `os.getenv('USERNAME')`
+- `platform` — `platform.system()` (`'Windows'`, `'Darwin'`, `'Linux'`), `platform.release()`, `platform.processor()`, `platform.python_version()`
+- `subprocess` — `subprocess.Popen()` (non-blocking app launches on macOS/Linux) and `subprocess.run()` (`netsh wlan show interfaces` on Windows)
+- `datetime` — `datetime.datetime.now().strftime(...)` for formatted time & date
+- `socket` — `socket.gethostname()`, `socket.gethostbyname(hostname)` for local IP & hostname
+- `webbrowser` — `webbrowser.open(url)` for opening websites and browser fallbacks
+- `difflib` — `SequenceMatcher` for string similarity scoring in `find_best_match()`
+- `json`, `re` — imported at top of `app.py` (currently unused directly; `flask.request.json` and `jsonify` handle JSON)
+
+### Frontend (Zero-Build Browser Stack)
+- **HTML5 + CSS3 + Vanilla ES6+ JavaScript** (no bundler required at runtime)
+- **Browser Web APIs:**
+  - `Fetch API` (`fetch('/api/command', ...)`) for async JSON communication
+  - `Web Speech API — SpeechRecognition` (`window.SpeechRecognition || window.webkitSpeechRecognition`) for voice-to-text
+  - `Web Speech API — SpeechSynthesis` (`window.speechSynthesis` & `SpeechSynthesisUtterance`) for text-to-speech
+  - `Web Storage API` (`localStorage`) for client-side notes persistence under key `"jarvisNotes"`
+
+---
+
