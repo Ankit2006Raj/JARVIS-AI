@@ -121,17 +121,23 @@ http://localhost:5000
 ## Project Structure
 
 \`\`\`
-jarvis-ai/
-├── app.py                 # Flask backend
-├── requirements.txt       # Python dependencies
-├── system_commands.json   # Command definitions
-├── README.md             # This file
+JARVIS-AI-main/
+├── app.py                        # Flask backend & command router
+├── requirements.txt              # Python dependencies
+├── README.md                     # Project overview
+├── PROJECT_INTERVIEW_GUIDE.md    # End-to-end architecture & interview guide
 ├── static/
-│   ├── index.html        # Main HTML
-│   ├── style.css         # Styling
-│   └── script.js         # Frontend logic
-└── templates/
-    └── index.html        # Flask template
+│   ├── index.html                # Main UI
+│   ├── style.css                 # Styling & responsive layout
+│   └── script.js                 # Frontend logic, Web Speech I/O & notes
+└── tests/
+    └── test_app.py               # Unit tests for command matching & API
+\`\`\`
+
+## Running Tests
+
+\`\`\`bash
+python3 -m unittest discover -s tests -v
 \`\`\`
 
 ## Usage
@@ -176,8 +182,8 @@ Click any quick action button in the sidebar for instant command execution.
 - Try running as administrator (Windows)
 
 ### Port already in use
-- Change port in app.py: `app.run(port=5001)`
-- Or kill process using port 5000
+- Set a custom port via environment variable: `PORT=5001 python app.py`
+- Or kill the process currently using port 5000
 
 ## API Endpoints
 
@@ -201,7 +207,7 @@ Execute a system command
 ## Customization
 
 ### Add New Commands
-Edit `system_commands.json` and add new command definitions.
+Edit `COMMAND_ALIASES` and `process_command()` in `app.py` to add new command definitions and handlers.
 
 ### Add New Quick Actions
 Edit `QUICK_ACTIONS` array in `static/script.js`.
