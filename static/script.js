@@ -106,10 +106,12 @@ const quickActionsList = document.getElementById("quickActionsList")
 
 // Speech Recognition Setup
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-const recognition = new SpeechRecognition()
-recognition.continuous = false
-recognition.interimResults = false
-recognition.lang = "en-US"
+const recognition = SpeechRecognition ? new SpeechRecognition() : null
+if (recognition) {
+  recognition.continuous = false
+  recognition.interimResults = false
+  recognition.lang = "en-US"
+}
 
 let isListening = false
 let notes = JSON.parse(localStorage.getItem("jarvisNotes")) || []
@@ -143,29 +145,31 @@ function setupEventListeners() {
     volumeValue.textContent = e.target.value + "%"
   })
 
-  recognition.onstart = () => {
-    isListening = true
-    voiceInputBtn.style.background = "rgba(255, 107, 53, 0.3)"
-    voiceInputBtn.style.borderColor = "#ff6b35"
-  }
-
-  recognition.onend = () => {
-    isListening = false
-    voiceInputBtn.style.background = "rgba(0, 212, 255, 0.1)"
-    voiceInputBtn.style.borderColor = "#00d4ff"
-  }
-
-  recognition.onresult = (event) => {
-    let transcript = ""
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      transcript += event.results[i][0].transcript
+  if (recognition) {
+    recognition.onstart = () => {
+      isListening = true
+      voiceInputBtn.style.background = "rgba(255, 107, 53, 0.3)"
+      voiceInputBtn.style.borderColor = "#ff6b35"
     }
-    userInput.value = transcript
-    sendMessage()
-  }
 
-  recognition.onerror = (event) => {
-    addJarvisMessage(`Voice error: ${event.error}`)
+    recognition.onend = () => {
+      isListening = false
+      voiceInputBtn.style.background = "rgba(0, 212, 255, 0.1)"
+      voiceInputBtn.style.borderColor = "#00d4ff"
+    }
+
+    recognition.onresult = (event) => {
+      let transcript = ""
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript
+      }
+      userInput.value = transcript
+      sendMessage()
+    }
+
+    recognition.onerror = (event) => {
+      addJarvisMessage(`Voice error: ${event.error}`)
+    }
   }
 }
 
@@ -240,6 +244,10 @@ function addJarvisMessage(text) {
 
 // Voice Input
 function toggleVoiceInput() {
+  if (!recognition) {
+    addJarvisMessage("Voice input is not supported in this browser.")
+    return
+  }
   if (isListening) {
     recognition.stop()
   } else {
@@ -271,6 +279,10 @@ function addNote() {
 }
 
 function addVoiceNote() {
+  if (!recognition) {
+    addJarvisMessage("Voice notes are not supported in this browser.")
+    return
+  }
   if (isListening) return
   recognition.onend = () => {
     isListening = false
@@ -345,4 +357,4 @@ function escapeHtml(text) {
 }
 
 // Store original onResult for voice notes
-const originalOnResult = recognition.onresult
+const originalOnResult = recognition ? recognition.onresult : null
