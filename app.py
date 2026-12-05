@@ -112,32 +112,30 @@ def execute_command():
     return jsonify({'response': response})
 
 def find_best_match(user_input, aliases_dict):
-    """Find the best matching command using advanced fuzzy matching"""
+    """Find the best matching command using exact, substring, and fuzzy matching"""
+    if not user_input:
+        return None
+
     best_match = None
     best_score = 0.5  # Lower threshold for better matching
-    
+
     # First, try exact matches
     for key, variations in aliases_dict.items():
-        for variation in variations:
-            if user_input == variation:
-                return key
-    
-    # Then try partial matches and fuzzy matching
+        if user_input in variations:
+            return key
+
+    # Then try substring containment (prioritizing longer matched phrases) and fuzzy matching
     for key, variations in aliases_dict.items():
         for variation in variations:
-            # Check if user input contains the variation
-            if variation in user_input or user_input in variation:
-                score = SequenceMatcher(None, user_input, variation).ratio()
-                if score > best_score:
-                    best_score = score
-                    best_match = key
+            if len(variation) >= 3 and variation in user_input:
+                score = 0.75 + 0.25 * (len(variation) / len(user_input))
             else:
-                # Fuzzy matching
                 score = SequenceMatcher(None, user_input, variation).ratio()
-                if score > best_score:
-                    best_score = score
-                    best_match = key
-    
+
+            if score > best_score:
+                best_score = score
+                best_match = key
+
     return best_match
 
 def process_command(command):
