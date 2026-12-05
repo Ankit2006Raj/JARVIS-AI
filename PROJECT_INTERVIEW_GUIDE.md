@@ -603,3 +603,41 @@ If asked *"How would you take this from a college/personal prototype to producti
 
 ---
 
+## 12. Interview Q&A Bank
+
+### Architecture & Design
+1. **Q: Walk me through what happens end-to-end when a user speaks "what is the CPU usage?"**
+   - **A:** Clicking `🎤` triggers `recognition.start()` via the browser's Web Speech API (`SpeechRecognition`). Once speech ends, `recognition.onresult` puts `"what is the cpu usage"` into `#userInput` and calls `sendMessage()`, which renders an HTML-escaped user message bubble and sends `POST /api/command` with JSON `{ "command": "what is the cpu usage" }`. Flask lowercases/strips it and passes it to `find_best_match()`, which compares it against `COMMAND_ALIASES` using `difflib.SequenceMatcher`. It matches `'cpu'` (exceeding the `0.5` threshold against `'cpu usage'`), enters the `cpu` branch in `process_command()`, calls `psutil.cpu_percent(interval=1)`, and returns a JSON response string. The browser renders the Jarvis bubble and, if `Voice Response` is checked, speaks it via `window.speechSynthesis`.
+
+2. **Q: Why did you put Speech-to-Text and Text-to-Speech in the browser instead of Python (`pyttsx3` / `SpeechRecognition`)?**
+   - **A:** Two reasons: (1) **Zero backend audio dependencies** — Python audio packages like `PyAudio` frequently fail to compile cross-platform (PortAudio issues on macOS/Windows/Linux), whereas modern browsers provide `SpeechRecognition` and `speechSynthesis` out of the box; (2) **Lower latency & client-side control** — audio never leaves the client for the Flask server, and users can adjust rate/volume/voice live in the UI without round-trips. The trade-off is browser dependency (best in Chrome/Edge) and online speech recognition for Web Speech STT.
+
+3. **Q: Why does Flask use `CORS(app)` if it also serves `static/index.html` on the same origin?**
+   - **A:** When accessed via `http://localhost:5000`, frontend and API share the same origin, so CORS isn't strictly needed. `CORS(app)` was added to allow opening `index.html` or a separate frontend dev server (note the leftover `package.json` Next.js setup) on another port to call `localhost:5000`. In production, `CORS(app)` should be restricted to explicit trusted origins because the backend executes local OS commands.
+
+### Backend & Algorithms
+4. **Q: How does your NLP / command-matching algorithm work, and what are its time complexity and failure modes?**
+   - **A:** `find_best_match()` uses a two-pass approach over `COMMAND_ALIASES` (57 keys, ~350+ total phrases): an exact equality pass followed by a `difflib.SequenceMatcher` similarity pass (Ratcliff/Obershelp algorithm) keeping the highest ratio above `0.5`. Time complexity per query is roughly $O(K \cdot V \cdot L^2)$ in the worst case for `SequenceMatcher` over $K$ keys, $V$ variations, and string length $L$ — negligible (<5ms) for ~350 short strings.
+   - **Failure modes:** (a) Length sensitivity — long conversational sentences like `"Jarvis could you please tell me the current cpu usage right now"` dilute `SequenceMatcher.ratio()` below `0.5` despite containing `"cpu usage"`; (b) The substring branch in `app.py:125` computes the same `ratio()` as the `else` branch instead of boosting containment; (c) Threshold `0.5` can occasionally misclassify very short ambiguous strings.
+
+5. **Q: How did you handle cross-platform OS differences in Python?**
+   - **A:** `app.py` checks `platform.system()` (`'Windows'`, `'Darwin'`, `'Linux'`) per command. For instance, launching VS Code uses `os.startfile(...)` on Windows, `subprocess.Popen(['open', '-a', 'Visual Studio Code'])` on macOS, and `subprocess.Popen(['code'])` on Linux; URLs use Python's standard `webbrowser.open()`; hardware stats use `psutil` and `socket` which abstract OS kernel APIs. Windows-specific utilities (`controlpanel`, `devicemanager`, `registry`, `nircmd` volume) return explicit platform messages or are guarded by `platform.system() == 'Windows'`.
+
+6. **Q: What happens if a user requests an app that isn't installed?**
+   - **A:** App-launching handlers wrap OS calls in `try/except`. For web-backed apps (`chrome`, `discord`, `slack`, `spotify`), the `except` block falls back to `webbrowser.open(...)` to launch the web version. For desktop-only apps (`word`, `vlc`, `vscode`, `photoshop`), it catches the exception and returns a friendly message prompting installation.
+
+### Frontend & Security
+7. **Q: How do you prevent XSS when rendering user messages, voice transcripts, and saved notes?**
+   - **A:** `static/script.js` passes all dynamic strings through `escapeHtml(text)` (which assigns `div.textContent = text` and reads `div.innerHTML`) before inserting into message bubbles or note cards. Note: `deleteNote(${note.id})` interpolates `note.id` (numeric `Date.now()`), which is safe as long as `id` stays numeric, though attaching event listeners via `addEventListener` is cleaner than inline `onclick`.
+
+8. **Q: What bugs or security vulnerabilities did you identify when reviewing this codebase?**
+   - **A:**
+     1. **Security:** Open `CORS(app)` + unauthenticated `POST /api/command` capable of OS shutdown/restart/registry launch exposes a cross-origin local command execution vector; `debug=True` is hardcoded.
+     2. **Frontend Bug:** `addVoiceNote()` tries to restore `recognition.onresult` using `originalOnResult`, which was captured at top-level before `DOMContentLoaded` assigned it (`null`), breaking voice commands after taking one voice note.
+     3. **Backend Edge Case:** `request.json` without `silent=True` throws `500` on empty/non-JSON payloads; `find_best_match()` substring branch does not boost substring matches; `psutil.cpu_percent(interval=1)` blocks the request thread for 1 second.
+
+9. **Q: Why are `package.json` and `styles/globals.css` in the repo if the app runs on Flask + vanilla JS?**
+   - **A:** Those are leftover scaffolding files from an initial `v0` / Next.js 15 project template (`"name": "my-v0-project"`). The working application runs entirely on Flask (`app.py`) serving `static/index.html`, `static/style.css`, and `static/script.js` without Node.js.
+
+10. **Q: How would you refactor `app.py` to support 500+ commands cleanly?**
+    - **A:** Replace the monolithic 550-line `if/elif` chain with a **command registry / Strategy pattern**: define a decorator or JSON/YAML schema mapping command IDs -> aliases + OS handler functions, add an inverted token index / keyword pre-filter before fuzzy scoring, and offload blocking commands (like `cpu_percent` or future LLM API calls) to async workers or background threads.
