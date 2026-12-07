@@ -107,6 +107,21 @@ class TestFlaskEndpoints(unittest.TestCase):
         self.assertEqual(missing_res.status_code, 200)
         self.assertIn("not available", missing_res.get_json()["response"])
 
+    @patch("app.socket.gethostbyname", return_value="192.168.1.42")
+    @patch("app.socket.gethostname", return_value="jarvis-host")
+    def test_ip_command_mocked(self, _host, _ip):
+        res = self.client.post("/api/command", json={"command": "my ip"})
+        self.assertEqual(res.status_code, 200)
+        body = res.get_json()["response"]
+        self.assertIn("192.168.1.42", body)
+        self.assertIn("jarvis-host", body)
+
+    @patch("app.platform.system", return_value="Darwin")
+    def test_wifi_command_non_windows(self, _sys):
+        res = self.client.post("/api/command", json={"command": "wifi status"})
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("online", res.get_json()["response"])
+
     @patch("app.webbrowser.open")
     def test_open_youtube_mocked(self, mock_open):
         res = self.client.post("/api/command", json={"command": "open youtube"})
