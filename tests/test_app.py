@@ -83,6 +83,30 @@ class TestFlaskEndpoints(unittest.TestCase):
         self.assertIn("50.0%", body)
         self.assertIn("8GB / Total: 16GB", body)
 
+    @patch("app.psutil.disk_usage")
+    def test_disk_command_mocked(self, mock_disk):
+        mock_disk.return_value = SimpleNamespace(
+            percent=40.0,
+            used=100 * 1024**3,
+            total=250 * 1024**3,
+        )
+        res = self.client.post("/api/command", json={"command": "disk usage"})
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("40.0%", res.get_json()["response"])
+
+    @patch("app.psutil.sensors_battery")
+    def test_battery_command_mocked_and_missing(self, mock_battery):
+        mock_battery.return_value = SimpleNamespace(percent=85, power_plugged=True)
+        res = self.client.post("/api/command", json={"command": "battery status"})
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("85%", res.get_json()["response"])
+        self.assertIn("Charging", res.get_json()["response"])
+
+        mock_battery.return_value = None
+        missing_res = self.client.post("/api/command", json={"command": "battery info"})
+        self.assertEqual(missing_res.status_code, 200)
+        self.assertIn("not available", missing_res.get_json()["response"])
+
     @patch("app.webbrowser.open")
     def test_open_youtube_mocked(self, mock_open):
         res = self.client.post("/api/command", json={"command": "open youtube"})
