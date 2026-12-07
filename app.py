@@ -686,6 +686,10 @@ def process_command(command):
         try:
             if platform.system() == 'Windows':
                 os.startfile('wmplayer.exe')
+            elif platform.system() == 'Darwin':
+                subprocess.Popen(['open', '-a', 'Music'])
+            else:
+                subprocess.Popen(['rhythmbox'])
             return "Opening media player..."
         except Exception as exc:
             logger.warning("Command '%s' failed: %s", command, exc)
