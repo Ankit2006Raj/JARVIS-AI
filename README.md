@@ -187,6 +187,17 @@ Click any quick action button in the sidebar for instant command execution.
 
 ## API Endpoints
 
+### GET /api/health
+Check backend readiness and loaded command count
+
+**Response**:
+\`\`\`json
+{
+  "status": "ok",
+  "commands": 57
+}
+\`\`\`
+
 ### POST /api/command
 Execute a system command
 
