@@ -143,6 +143,12 @@ function setupEventListeners() {
   clearChatBtn.addEventListener("click", clearChat)
   addNoteBtn.addEventListener("click", addNote)
   voiceNoteBtn.addEventListener("click", addVoiceNote)
+  if (!recognition) {
+    voiceInputBtn.disabled = true
+    voiceNoteBtn.disabled = true
+    voiceInputBtn.title = "Speech recognition unavailable in this browser"
+    voiceNoteBtn.title = "Speech recognition unavailable in this browser"
+  }
   saveNotesBtn.addEventListener("click", saveNotes)
   clearNotesBtn.addEventListener("click", clearAllNotes)
 
