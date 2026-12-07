@@ -36,6 +36,21 @@ class TestFlaskEndpoints(unittest.TestCase):
             with self.client.get(asset) as res:
                 self.assertEqual(res.status_code, 200)
 
+    def test_health_endpoint(self):
+        res = self.client.get("/api/health")
+        self.assertEqual(res.status_code, 200)
+        payload = res.get_json()
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["commands"], len(jarvis_app.COMMAND_ALIASES))
+
+    def test_non_string_and_whitespace_command(self):
+        non_str = self.client.post("/api/command", json={"command": 12345})
+        self.assertEqual(non_str.status_code, 400)
+
+        padded = self.client.post("/api/command", json={"command": "   HELP   "})
+        self.assertEqual(padded.status_code, 200)
+        self.assertIn("SYSTEM INFO:", padded.get_json()["response"])
+
     def test_empty_command_returns_400(self):
         res = self.client.post("/api/command", json={})
         self.assertEqual(res.status_code, 400)
