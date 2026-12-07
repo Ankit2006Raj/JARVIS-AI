@@ -31,6 +31,11 @@ class TestFlaskEndpoints(unittest.TestCase):
             self.assertEqual(res.status_code, 200)
             self.assertIn(b"Jarvis AI", res.data)
 
+    def test_static_assets_served(self):
+        for asset in ("/static/style.css", "/static/script.js"):
+            with self.client.get(asset) as res:
+                self.assertEqual(res.status_code, 200)
+
     def test_empty_command_returns_400(self):
         res = self.client.post("/api/command", json={})
         self.assertEqual(res.status_code, 400)
