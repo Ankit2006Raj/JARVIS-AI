@@ -179,6 +179,8 @@ def process_command(command):
     if command in ['battery', 'battery status', 'battery info']:
         try:
             battery = psutil.sensors_battery()
+            if battery is None:
+                return "Battery information not available on this system."
             status = 'Charging' if battery.power_plugged else 'Discharging'
             return f"Battery: {battery.percent}%. Status: {status}."
         except Exception as exc:
