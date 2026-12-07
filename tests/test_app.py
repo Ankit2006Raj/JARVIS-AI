@@ -27,9 +27,9 @@ class TestFlaskEndpoints(unittest.TestCase):
         self.client = jarvis_app.app.test_client()
 
     def test_index_route(self):
-        res = self.client.get("/")
-        self.assertEqual(res.status_code, 200)
-        self.assertIn(b"Jarvis AI", res.data)
+        with self.client.get("/") as res:
+            self.assertEqual(res.status_code, 200)
+            self.assertIn(b"Jarvis AI", res.data)
 
     def test_empty_command_returns_400(self):
         res = self.client.post("/api/command", json={})
