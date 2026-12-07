@@ -50,6 +50,19 @@ class TestFlaskEndpoints(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn("The current time is", res.get_json()["response"])
 
+    def test_date_command(self):
+        res = self.client.post("/api/command", json={"command": "today date"})
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("Today's date is", res.get_json()["response"])
+
+    @patch("app.platform.processor", return_value="arm64")
+    @patch("app.platform.release", return_value="23.0")
+    @patch("app.platform.system", return_value="Darwin")
+    def test_systeminfo_command_mocked(self, _sys, _rel, _proc):
+        res = self.client.post("/api/command", json={"command": "system info"})
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("System: Darwin 23.0", res.get_json()["response"])
+
     @patch("app.psutil.cpu_percent", return_value=25.0)
     def test_cpu_command_mocked(self, mock_cpu):
         res = self.client.post("/api/command", json={"command": "cpu usage"})
